@@ -1,0 +1,237 @@
+@import "tailwindcss";
+
+:root {
+  --bg-root: #050608;
+  --bg-sidebar: #0a0b0f;
+  --bg-card: #0f1219;
+  --bg-hover: #151822;
+  --border-subtle: #1f1e2a;
+  --border-hover: #3a3860;
+  --accent: #7064f2;
+  --accent-soft: #9182f8;
+  --text-primary: #ffffff;
+  --text-heading: #f8f9fc;
+  --text-body: #dee1ea;
+  --text-secondary: #b2b8cd;
+  --text-muted: #8f94a6;
+}
+
+@theme inline {
+  --font-sans: var(--font-inter), Inter, system-ui, -apple-system, sans-serif;
+  --font-mono: var(--font-mono), ui-monospace, monospace;
+}
+
+html {
+  scroll-behavior: smooth;
+  background: var(--bg-root);
+  color: var(--text-primary);
+}
+
+body {
+  background: var(--bg-root);
+  color: var(--text-primary);
+  overflow-x: hidden;
+}
+
+/* Signature Design System Classes */
+.btn-white {
+  height: 40px;
+  padding: 0 18px;
+  border-radius: 12px;
+  border: 1px solid rgba(255, 255, 255, 0.92);
+  background: rgba(255, 255, 255, 0.92);
+  color: #0f1219;
+  font-weight: 500;
+  font-size: 14px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  cursor: pointer;
+  transition: transform 0.2s cubic-bezier(0.2, 0.7, 0.2, 1), background 0.2s, box-shadow 0.2s;
+}
+
+.btn-white:hover {
+  background: #ffffff;
+  transform: translateY(-1px);
+  box-shadow: 0 8px 24px rgba(255, 255, 255, 0.12);
+}
+
+.btn-white:active {
+  transform: translateY(0);
+}
+
+.btn-outline {
+  height: 40px;
+  padding: 0 18px;
+  border-radius: 12px;
+  border: 1px solid #1f1e2a;
+  background: transparent;
+  color: #ffffff;
+  font-weight: 500;
+  font-size: 14px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  cursor: pointer;
+  transition: background 0.2s, border-color 0.2s, transform 0.2s;
+}
+
+.btn-outline:hover {
+  background: #151822;
+  border-color: #3a3860;
+}
+
+.surface-card {
+  background: #0f1219;
+  border: 1px solid #1f1e2a;
+  border-radius: 16px;
+}
+
+.surface-card-hover {
+  background: #0f1219;
+  border: 1px solid #1f1e2a;
+  border-radius: 16px;
+  transition: transform 0.25s cubic-bezier(0.2, 0.7, 0.2, 1), border-color 0.25s, box-shadow 0.25s;
+}
+
+.surface-card-hover:hover {
+  transform: translateY(-3px);
+  border-color: #3a3860;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.35);
+}
+
+.pill-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 14px;
+  border-radius: 9999px;
+  border: 1px solid #1f1e2a;
+  background: #0a0b0f;
+  font-size: 13px;
+  font-weight: 500;
+  color: #b2b8cd;
+}
+
+.chip-btn {
+  padding: 10px 16px;
+  border-radius: 12px;
+  border: 1px solid #1f1e2a;
+  background: transparent;
+  color: #b2b8cd;
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background 0.2s, border-color 0.2s, color 0.2s, transform 0.15s;
+}
+
+.chip-btn:hover {
+  background: #151822;
+  border-color: #3a3860;
+}
+
+.chip-btn.active {
+  background: #151822;
+  border-color: #7064f2;
+  color: #ffffff;
+  box-shadow: 0 0 0 1px rgba(112, 100, 242, 0.25);
+}
+
+.ambient-glow {
+  position: absolute;
+  pointer-events: none;
+  border-radius: 50%;
+  filter: blur(110px);
+  background: #7064f2;
+  animation: breathe 7s ease-in-out infinite;
+}
+
+.wave-bar {
+  width: 3px;
+  border-radius: 2px;
+  background: #9182f8;
+  transform-origin: center;
+  animation: waveBar 1.3s ease-in-out infinite;
+}
+
+@keyframes waveBar {
+  0%, 100% {
+    transform: scaleY(1);
+  }
+  50% {
+    transform: scaleY(0.22);
+  }
+}
+
+@keyframes breathe {
+  0%, 100% {
+    opacity: 0.35;
+  }
+  50% {
+    opacity: 0.18;
+  }
+}
+
+@keyframes drawPath {
+  from {
+    stroke-dashoffset: 1;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes fillBar {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
+@keyframes livePulse {
+  0%, 100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.3;
+  }
+}
+
+.animate-live-pulse {
+  animation: livePulse 1.6s infinite;
+}
+
+.animate-draw-path {
+  stroke-dasharray: 1;
+  animation: drawPath 1.8s ease-out 0.3s both;
+}
+
+.animate-fill-bar {
+  transform-origin: left;
+  animation: fillBar 1.2s cubic-bezier(0.2, 0.7, 0.2, 1) 0.3s both;
+}
+
+@keyframes shimmer {
+  0% {
+    background-position: -200% 0;
+  }
+  100% {
+    background-position: 200% 0;
+  }
+}
+
+.skeleton {
+  background: linear-gradient(
+    90deg,
+    #0f1219 0%,
+    #191d2b 50%,
+    #0f1219 100%
+  );
+  background-size: 200% 100%;
+  animation: shimmer 1.6s ease-in-out infinite;
+  border-radius: 12px;
+}

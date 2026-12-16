@@ -1,0 +1,31 @@
+{
+  "name": "mock-mate",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "lint": "eslint"
+  },
+  "dependencies": {
+    "@clerk/nextjs": "^7.12.4",
+    "@neon/config": "^1.14.20",
+    "@neon/env": "^2.1.23",
+    "@neondatabase/serverless": "^1.2.2",
+    "@ricky0123/vad-react": "^0.0.37",
+    "framer-motion": "^15.0.2",
+    "lucide-react": "^1.89.0",
+    "next": "16.5.1",
+    "onnxruntime-web": "^1.31.1",
+    "pdf-parse": "^2.4.5",
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
+  },
+  "devDependencies": {
+    "@tailwindcss/turbopack": "4.3.3",
+    "eslint": "^10",
+    "eslint-config-next": "16.5.1",
+    "tailwindcss": "4.3.3"
+  }
+}
