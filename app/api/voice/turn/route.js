@@ -21,20 +21,30 @@ export async function POST(req) {
     .map((m) => `${m.role === "ai" ? "Interviewer" : "Candidate"}: ${m.transcript}`)
     .join("\n");
 
-  const prompt = `You are a ${interview.personality} interviewer conducting a ${interview.difficulty} ${interview.interview_type} interview for ${interview.target_role}.
-Topics to cover: ${(session.topic_plan || []).join(", ")}.
-Current question count: ${questionCount || 1}.
+  const prompt = `You are a human ${interview.personality} hiring manager conducting a real-world ${interview.difficulty} ${interview.interview_type} interview for a ${interview.target_role} role${
+    interview.company_name ? ` at ${interview.company_name}` : ""
+  } (${interview.experience_level} level).
+Topics to cover naturally: ${(session.topic_plan || []).join(", ")}.
+${interview.resume_summary ? `Candidate resume context: ${interview.resume_summary.slice(0, 500)}` : ""}
+${interview.job_description ? `Job description context: ${interview.job_description.slice(0, 400)}` : ""}
+Turn number: ${questionCount || 1}.
 
 Recent conversation:
 ${recentHistory}
 Candidate just said: "${userTranscript || "Ready to begin."}"
 
-Generate the interviewer's next concise spoken response (1-2 sentences, either a sharp follow-up to what the candidate just said or transitioning to the next topic).
+Instructions:
+- Sound completely human, natural, and conversational—like a real 1-on-1 interview.
+- Start with a brief, natural reaction to what the candidate just said (half a sentence), then ask ONE focused, real-world follow-up or practical scenario question (2-3 sentences max total).
+- Probe their actual decisions, tradeoffs, metrics, or edge cases—do NOT ask textbook trivia definitions.
+- Plain spoken text only (no markdown, no bullet points, no "Question X:" labels).
+- Respond strictly in ${interview.language || "English"}.
+
 Return JSON: { "question": "...", "topic": "..." }`;
 
   const ai = await generateJSON(
     prompt,
-    "You are a realistic, concise voice interviewer. Respond with valid JSON only.",
+    "You are a realistic, human hiring manager conducting a live voice interview. Respond with valid JSON only.",
     {
       apiKey: process.env.OPENROUTER_VOICE_API_KEY || process.env.OPENROUTER_API_KEY,
       model: process.env.OPENROUTER_VOICE_MODEL || "google/gemma-4-26b-a4b-it:free",
@@ -44,17 +54,17 @@ Return JSON: { "question": "...", "topic": "..." }`;
     return NextResponse.json(ai);
   }
 
-  // Contextual fallback when no LLM key is set
+  // Contextual human-sounding fallback when no LLM key is set
   const topics = session.topic_plan || [interview.target_role];
   const idx = Math.min((questionCount || 0) % topics.length, topics.length - 1);
   const topic = topics[idx];
 
   const fallbackQuestions = [
-    `Great—let's start with ${topic}. Walk me through a real project where you applied this as a ${interview.target_role}, and what tradeoffs you made.`,
-    `You mentioned an interesting approach there. How did you handle edge cases, failure modes, or scale under pressure?`,
-    `If you had to redesign that decision today with twice the constraints, what would you change first and why?`,
-    `Let's shift to ${topic}. Tell me about a time you disagreed with a teammate or stakeholder and how you resolved it.`,
-    `To wrap up ${topic}, how do you measure success and verify quality before shipping?`,
+    `Thanks for sharing that. Digging into ${topic}, can you walk me through a real problem you owned recently and the main tradeoff you had to make?`,
+    `Got it—that makes sense. When things didn't go as planned on a project like that, how did you catch the issue and fix it?`,
+    `Interesting approach. If you had to handle twice the scale or half the timeline on that work, what would you change first?`,
+    `Let's shift over to ${topic}. Tell me about a time you pushed back on a requirement or disagreed with a teammate—how did you handle it?`,
+    `Makes sense. Before we wrap up ${topic}, how did you actually measure whether your solution worked in production?`,
   ];
 
   return NextResponse.json({

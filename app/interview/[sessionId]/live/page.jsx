@@ -267,7 +267,7 @@ function LiveInterviewContent() {
               turns: [
                 {
                   role: "user",
-                  parts: [{ text: "Greet me warmly and ask me to introduce myself and walk through my background for this role first." }],
+                  parts: [{ text: "Start the interview naturally like a human hiring manager: greet me warmly, mention the role, and ask me to introduce myself and what I've been working on recently." }],
                 },
               ],
               turnComplete: true,
@@ -397,7 +397,9 @@ function LiveInterviewContent() {
     }
 
     async function startBrowserFallback(iv) {
-      const opening = `Welcome! To get started for this ${iv?.target_role || "role"} interview, could you briefly introduce yourself and walk me through your background?`;
+      const opening = `Hey, thanks for joining today! I'm glad to chat with you about the ${
+        iv?.target_role || "open"
+      } role. To kick things off, could you tell me a bit about yourself and what you've been working on recently?`;
       setCurrentQuestion(opening);
       persistMessage("ai", opening);
       speakWithBrowser(opening);

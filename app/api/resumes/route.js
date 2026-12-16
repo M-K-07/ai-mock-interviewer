@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { auth, currentUser } from "@clerk/nextjs/server";
 import { saveResume, upsertUser } from "@/lib/db";
+import { parseResumeText } from "@/lib/resume-parser";
 
 export async function POST(req) {
   const { userId } = await auth();
@@ -61,16 +62,7 @@ export async function POST(req) {
   }
 
   // Pure library-based extraction (zero LLM calls)
-  const skills = extractKeywords(rawText);
-  const projects = extractProjects(rawText);
-  const experienceSummary = extractSummary(rawText);
-
-  const parsedProfile = {
-    skills,
-    projects,
-    experienceSummary,
-    highlights: projects.length ? projects : ["Parsed directly from resume"],
-  };
+  const parsedProfile = parseResumeText(rawText);
 
   const id = `res_${crypto.randomUUID().slice(0, 12)}`;
   const saved = await saveResume(userId, {
@@ -112,34 +104,4 @@ function extractDocxText(buffer) {
     pos = dataStart + Math.max(1, compSize);
   }
   return "";
-}
-
-function extractSummary(text) {
-  const clean = text.replace(/\s+/g, " ").trim();
-  return clean.length > 480 ? `${clean.slice(0, 480)}...` : clean;
-}
-
-function extractProjects(text) {
-  const lines = text
-    .split("\n")
-    .map((l) => l.trim())
-    .filter((l) => l.length > 18 && l.length < 140);
-  const projectLines = lines.filter((l) =>
-    /(built|developed|designed|created|implemented|led|architected|project)/i.test(l)
-  );
-  return projectLines.slice(0, 4);
-}
-
-function extractKeywords(text) {
-  const known = [
-    "JavaScript", "TypeScript", "React", "Next.js", "Node.js", "Python",
-    "PyTorch", "TensorFlow", "PostgreSQL", "SQL", "MongoDB", "Redis",
-    "AWS", "GCP", "Azure", "Docker", "Kubernetes", "GraphQL",
-    "FastAPI", "LangChain", "RAG", "LLM", "Machine Learning", "Deep Learning",
-    "Product Management", "Financial Modeling", "Excel", "CRM", "SEO",
-    "System Design", "CI/CD", "Tailwind", "Git", "REST API",
-  ];
-  const lower = text.toLowerCase();
-  const found = known.filter((k) => lower.includes(k.toLowerCase()));
-  return found.length ? found.slice(0, 12) : ["Communication", "Problem Solving", "Execution"];
 }
