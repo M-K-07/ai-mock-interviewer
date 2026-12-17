@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Suspense } from "react";
-import { UserButton } from "@clerk/nextjs";
+import { UserButton, useUser } from "@clerk/nextjs";
 import {
   LayoutDashboard,
   Mic,
@@ -24,9 +24,15 @@ const NAV_ITEMS = [
 
 export default function DashboardShell({ children }) {
   const pathname = usePathname();
+  const { user } = useUser();
+  const accountName =
+    user?.fullName ||
+    [user?.firstName, user?.lastName].filter(Boolean).join(" ") ||
+    user?.primaryEmailAddress?.emailAddress ||
+    "Account";
 
   return (
-    <div className="relative flex min-h-screen bg-[#050608] text-white overflow-hidden">
+    <div className="relative flex min-h-screen bg-[#050608] text-white">
       {/* Subtle top-right ambient glow matching Dashboard.html */}
       <div
         className="ambient-glow"
@@ -34,7 +40,7 @@ export default function DashboardShell({ children }) {
       />
 
       {/* Sidebar */}
-      <aside className="hidden w-[240px] shrink-0 flex-col justify-between border-r border-[#1f1e2a] bg-[#0a0b0f] px-3.5 py-5 md:flex">
+      <aside className="fixed inset-y-0 left-0 z-20 hidden h-screen w-[240px] flex-col justify-between border-r border-[#1f1e2a] bg-[#0a0b0f] px-3.5 py-5 md:flex">
         <div>
           <Link href="/" className="block px-2">
             <BrandLogo />
@@ -84,13 +90,15 @@ export default function DashboardShell({ children }) {
                 }}
               />
             </Suspense>
-            <span className="text-xs text-[#8f94a6]">Candidate Account</span>
+            <span className="min-w-0 truncate text-xs text-[#8f94a6]" title={accountName}>
+              {accountName}
+            </span>
           </div>
         </div>
       </aside>
 
       {/* Mobile top bar */}
-      <div className="flex flex-1 flex-col min-w-0">
+      <div className="flex min-h-screen min-w-0 flex-1 flex-col md:pl-[240px]">
         <header className="flex items-center justify-between border-b border-[#1f1e2a] bg-[#0a0b0f] px-4 py-3 md:hidden">
           <Link href="/dashboard">
             <BrandLogo size="sm" />

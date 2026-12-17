@@ -28,6 +28,15 @@ export default function DashboardPage() {
   const completed = interviews.filter((i) => i.session_status === "completed");
   const scheduled = interviews.filter((i) => i.session_status === "scheduled");
   const scored = completed.filter((i) => typeof i.overall_score === "number");
+  const trend = [...scored].reverse().slice(-7);
+  const trendPoints = trend.map((item, index) => ({
+    ...item,
+    x: trend.length === 1 ? 200 : 12 + (index * 376) / (trend.length - 1),
+    y: 140 - (Math.max(0, Math.min(100, item.overall_score)) / 100) * 120,
+  }));
+  const trendPath = trendPoints
+    .map((point, index) => `${index === 0 ? "M" : "L"}${point.x},${point.y}`)
+    .join(" ");
   const avgScore = scored.length
     ? Math.round(scored.reduce((a, b) => a + b.overall_score, 0) / scored.length)
     : null;
@@ -165,21 +174,26 @@ export default function DashboardPage() {
           >
             <div>
               <h2 className="text-lg font-semibold text-white">Performance trend</h2>
-              <p className="mt-1 text-[13px] text-[#8f94a6]">
-                {scored.length > 0 ? "Recent score progression" : "Illustrative progression"}
-              </p>
+              <p className="mt-1 text-[13px] text-[#8f94a6]">{scored.length > 0 ? "Recent completed interview scores" : "Your scores will appear here after an interview"}</p>
             </div>
-            <svg viewBox="0 0 400 160" className="mt-4 w-full h-[180px]" aria-hidden="true">
-              <path d="M0 40H400M0 80H400M0 120H400" stroke="#1f1e2a" />
-              <path
-                d="M0 130 C60 120 90 90 140 96 S220 60 270 66 S350 28 400 20"
-                pathLength={1}
-                stroke="#9182f8"
-                strokeWidth="2.5"
-                fill="none"
-                className="animate-draw-path"
-              />
-            </svg>
+            {loading ? (
+              <div className="skeleton mt-4 h-[180px] w-full" />
+            ) : trendPoints.length === 0 ? (
+              <div className="mt-4 flex h-[180px] items-center justify-center rounded-xl border border-dashed border-[#292838] text-center text-sm text-[#8f94a6]">
+                Complete an interview to start your performance trend.
+              </div>
+            ) : (
+              <div className="mt-4">
+                <svg viewBox="0 0 400 160" className="h-[160px] w-full overflow-visible" role="img" aria-label={`Scores from ${trendPoints.length} recent completed interviews`}>
+                  {[20, 60, 100, 140].map((y) => <line key={y} x1="0" x2="400" y1={y} y2={y} stroke="#1f1e2a" />)}
+                  <path d={trendPath} stroke="#9182f8" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" fill="none" />
+                  {trendPoints.map((point) => <circle key={point.id} cx={point.x} cy={point.y} r="4" fill="#9182f8" stroke="#0a0b0f" strokeWidth="2" />)}
+                </svg>
+                <div className="mt-2 flex justify-between gap-2 text-[10px] text-[#8f94a6]">
+                  {trendPoints.map((point) => <span key={point.id} className="min-w-0 truncate">{new Date(point.created_at).toLocaleDateString(undefined, { month: "short", day: "numeric" })}</span>)}
+                </div>
+              </div>
+            )}
           </motion.div>
         </div>
 
