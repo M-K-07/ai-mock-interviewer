@@ -128,7 +128,13 @@ export default function DashboardPage() {
             ) : (
               <div>
                 {interviews.slice(0, 4).map((item) => {
-                  const score = item.overall_score ?? 0;
+                  const score = Number(item.overall_score);
+                  const hasScore =
+                    item.session_status === "completed" &&
+                    item.overall_score !== null &&
+                    item.overall_score !== undefined &&
+                    Number.isFinite(score);
+                  const statusLabel = (item.session_status || "pending").replaceAll("_", " ");
                   const href =
                     item.session_status === "completed"
                       ? `/interview/${item.session_id}/feedback`
@@ -138,7 +144,7 @@ export default function DashboardPage() {
                     <Link
                       key={item.id}
                       href={href}
-                      className="grid grid-cols-[1fr_120px_64px] items-center gap-4 border-t border-[#1f1e2a] py-3.5 hover:bg-[#151822]/40 px-2 -mx-2 rounded-lg transition-colors"
+                      className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-4 border-t border-[#1f1e2a] py-3.5 px-2 -mx-2 rounded-lg transition-colors hover:bg-[#151822]/40"
                     >
                       <div className="min-w-0">
                         <div className="truncate text-[15px] font-medium text-white">
@@ -149,15 +155,25 @@ export default function DashboardPage() {
                           {new Date(item.created_at).toLocaleDateString()}
                         </div>
                       </div>
-                      <div className="h-1 rounded-full bg-[#1f1e2a] overflow-hidden">
-                        <div
-                          className="h-full rounded-full bg-[#7064f2] animate-fill-bar"
-                          style={{ width: `${item.overall_score ? score : 20}%` }}
-                        />
-                      </div>
-                      <span className="text-right text-sm font-medium text-white">
-                        {item.overall_score ? `${score}/100` : item.session_status}
-                      </span>
+                      {hasScore ? (
+                        <div className="flex min-w-[132px] flex-col items-end gap-1.5" title={`Interview score: ${score} out of 100`}>
+                          <span className="text-sm font-medium text-white">{score}<span className="text-[#8f94a6]">/100</span></span>
+                          <div
+                            className="h-1 w-20 overflow-hidden rounded-full bg-[#1f1e2a]"
+                            role="meter"
+                            aria-label="Interview score"
+                            aria-valuemin={0}
+                            aria-valuemax={100}
+                            aria-valuenow={Math.max(0, Math.min(100, score))}
+                          >
+                            <div className="h-full rounded-full bg-[#9182f8]" style={{ width: `${Math.max(0, Math.min(100, score))}%` }} />
+                          </div>
+                        </div>
+                      ) : (
+                        <span className="rounded-full border border-[#292838] bg-[#151822] px-3 py-1 text-xs capitalize text-[#b2b8cd]">
+                          {statusLabel}
+                        </span>
+                      )}
                     </Link>
                   );
                 })}
