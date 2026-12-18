@@ -30,38 +30,45 @@ export async function POST(req) {
   const lowerName = file.name.toLowerCase();
   let rawText = "";
 
-  try {
-    if (lowerName.endsWith(".pdf")) {
+  if (lowerName.endsWith(".pdf")) {
+    try {
       const { PDFParse } = await import("pdf-parse");
       const parser = new PDFParse({ data: buffer });
       const parsed = await parser.getText();
-      rawText = parsed.text || "";
+      rawText = (parsed.text || "").trim();
       if (typeof parser.destroy === "function") {
         await parser.destroy();
       }
-    } else if (lowerName.endsWith(".docx")) {
-      rawText = extractDocxText(buffer);
-    } else {
-      rawText = buffer.toString("utf8");
+    } catch (err) {
+      console.warn("pdf-parse error:", err.message);
     }
-  } catch (err) {
-    console.warn("Resume parse error:", err.message);
-    rawText = buffer
-      .toString("utf8")
-      .replace(/[^\x20-\x7E\n]/g, " ")
-      .replace(/\s+/g, " ");
+
+    // Fallback for image-only / canvas-exported PDFs (e.g. Skia/Chrome XObject Image PDFs)
+    if (rawText.length < 30 && process.env.GEMINI_API_KEY) {
+      rawText = await extractImagePdfText(buffer, process.env.GEMINI_API_KEY);
+    }
+  } else if (lowerName.endsWith(".docx")) {
+    try {
+      rawText = extractDocxText(buffer);
+    } catch (err) {
+      console.warn("DOCX parse error:", err.message);
+    }
+  } else {
+    rawText = buffer.toString("utf8");
   }
 
   rawText = rawText.replace(/\r\n/g, "\n").trim().slice(0, 14000);
 
-  if (!rawText || rawText.length < 20) {
+  if (!rawText || rawText.length < 20 || rawText.startsWith("%PDF-")) {
     return NextResponse.json(
-      { error: "Could not extract readable text from this file. Try a text-based PDF, DOCX, or TXT." },
+      {
+        error:
+          "Could not extract readable text from this file. If it is a scanned/image PDF, ensure it is clear or upload a text-based PDF, DOCX, or TXT.",
+      },
       { status: 422 }
     );
   }
 
-  // Pure library-based extraction (zero LLM calls)
   const parsedProfile = parseResumeText(rawText);
 
   const id = `res_${crypto.randomUUID().slice(0, 12)}`;
@@ -73,6 +80,43 @@ export async function POST(req) {
   });
 
   return NextResponse.json({ resume: saved });
+}
+
+async function extractImagePdfText(buffer, geminiKey) {
+  try {
+    const res = await fetch(
+      `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${geminiKey}`,
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          contents: [
+            {
+              role: "user",
+              parts: [
+                {
+                  inlineData: {
+                    mimeType: "application/pdf",
+                    data: buffer.toString("base64"),
+                  },
+                },
+                {
+                  text: "Extract all text from this resume verbatim, preserving section headers (SUMMARY, EXPERIENCE, EDUCATION, PROJECTS, SKILLS) on their own lines. Return plain text only, no markdown.",
+                },
+              ],
+            },
+          ],
+          generationConfig: { temperature: 0 },
+        }),
+      }
+    );
+    if (!res.ok) return "";
+    const data = await res.json();
+    return (data.candidates?.[0]?.content?.parts?.[0]?.text || "").trim();
+  } catch (err) {
+    console.warn("Image PDF OCR fallback failed:", err.message);
+    return "";
+  }
 }
 
 function extractDocxText(buffer) {
