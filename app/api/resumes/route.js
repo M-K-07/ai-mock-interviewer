@@ -26,31 +26,41 @@ export async function POST(req) {
     return NextResponse.json({ error: "File exceeds 5MB limit" }, { status: 400 });
   }
 
-  const buffer = Buffer.from(await file.arrayBuffer());
+  const arrayBuf = await file.arrayBuffer();
+  const buffer = Buffer.from(arrayBuf);
+  const uint8 = new Uint8Array(arrayBuf);
   const lowerName = file.name.toLowerCase();
   let rawText = "";
+  let parseDebug = "";
 
-  if (lowerName.endsWith(".pdf")) {
+  if (lowerName.endsWith(".pdf") || file.type === "application/pdf") {
     try {
       const { PDFParse } = await import("pdf-parse");
-      const parser = new PDFParse({ data: buffer });
+      const parser = new PDFParse({ data: uint8 });
       const parsed = await parser.getText();
       rawText = (parsed.text || "").trim();
       if (typeof parser.destroy === "function") {
         await parser.destroy();
       }
     } catch (err) {
+      parseDebug += `pdf-parse: ${err.message}; `;
       console.warn("pdf-parse error:", err.message);
     }
 
     // Fallback for image-only / canvas-exported PDFs (e.g. Skia/Chrome XObject Image PDFs)
     if (rawText.length < 30 && process.env.GEMINI_API_KEY) {
-      rawText = await extractImagePdfText(buffer, process.env.GEMINI_API_KEY);
+      const ocr = await extractImagePdfText(buffer, process.env.GEMINI_API_KEY);
+      if (ocr.text) {
+        rawText = ocr.text;
+      } else if (ocr.error) {
+        parseDebug += `ocr: ${ocr.error}; `;
+      }
     }
   } else if (lowerName.endsWith(".docx")) {
     try {
       rawText = extractDocxText(buffer);
     } catch (err) {
+      parseDebug += `docx: ${err.message}; `;
       console.warn("DOCX parse error:", err.message);
     }
   } else {
@@ -62,8 +72,9 @@ export async function POST(req) {
   if (!rawText || rawText.length < 20 || rawText.startsWith("%PDF-")) {
     return NextResponse.json(
       {
-        error:
-          "Could not extract readable text from this file. If it is a scanned/image PDF, ensure it is clear or upload a text-based PDF, DOCX, or TXT.",
+        error: `Could not extract readable text from this PDF.${
+          parseDebug ? ` (${parseDebug.trim()})` : " This PDF may be image-only; try a text-based PDF, DOCX, or TXT."
+        }`,
       },
       { status: 422 }
     );
@@ -83,40 +94,48 @@ export async function POST(req) {
 }
 
 async function extractImagePdfText(buffer, geminiKey) {
-  try {
-    const res = await fetch(
-      `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${geminiKey}`,
-      {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          contents: [
-            {
-              role: "user",
-              parts: [
-                {
-                  inlineData: {
-                    mimeType: "application/pdf",
-                    data: buffer.toString("base64"),
+  const models = ["gemini-2.5-flash", "gemini-2.0-flash"];
+  let lastError = "";
+  for (const model of models) {
+    try {
+      const res = await fetch(
+        `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${geminiKey}`,
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            contents: [
+              {
+                role: "user",
+                parts: [
+                  {
+                    inlineData: {
+                      mimeType: "application/pdf",
+                      data: buffer.toString("base64"),
+                    },
                   },
-                },
-                {
-                  text: "Extract all text from this resume verbatim, preserving section headers (SUMMARY, EXPERIENCE, EDUCATION, PROJECTS, SKILLS) on their own lines. Return plain text only, no markdown.",
-                },
-              ],
-            },
-          ],
-          generationConfig: { temperature: 0 },
-        }),
+                  {
+                    text: "Extract all text from this resume verbatim, preserving section headers (SUMMARY, EXPERIENCE, EDUCATION, PROJECTS, SKILLS) on their own lines. Return plain text only, no markdown.",
+                  },
+                ],
+              },
+            ],
+            generationConfig: { temperature: 0 },
+          }),
+        }
+      );
+      if (!res.ok) {
+        lastError = `${model} HTTP ${res.status}`;
+        continue;
       }
-    );
-    if (!res.ok) return "";
-    const data = await res.json();
-    return (data.candidates?.[0]?.content?.parts?.[0]?.text || "").trim();
-  } catch (err) {
-    console.warn("Image PDF OCR fallback failed:", err.message);
-    return "";
+      const data = await res.json();
+      const text = (data.candidates?.[0]?.content?.parts?.[0]?.text || "").trim();
+      if (text) return { text, error: "" };
+    } catch (err) {
+      lastError = `${model} ${err.message}`;
+    }
   }
+  return { text: "", error: lastError };
 }
 
 function extractDocxText(buffer) {
