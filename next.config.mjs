@@ -2,7 +2,7 @@
 const nextConfig = {
   cacheComponents: true,
   partialPrefetching: true,
-  serverExternalPackages: ["pdf-parse"],
+  serverExternalPackages: ["unpdf"],
   turbopack: {
     rules: {
       "*.css": {
