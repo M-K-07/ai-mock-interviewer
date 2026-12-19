@@ -74,8 +74,17 @@ function FeedbackContent() {
   const interview = data?.interview;
   const evaluations = data?.evaluations || [];
   const skills = report?.skill_scores || {};
+  const subtopics = Array.isArray(report?.subtopic_scores) ? report.subtopic_scores : [];
+  const isTopicMode = interview?.mode === "topic";
   const comm = report?.communication_analysis || {};
   const roadmap = report?.improvement_roadmap || [];
+  const retryHref = isTopicMode
+    ? `/dashboard/quick-practice?topic=${encodeURIComponent(
+        interview?.topic_name || ""
+      )}&difficulty=${encodeURIComponent(report?.recommended_difficulty || interview?.difficulty || "Intermediate")}`
+    : `/dashboard/interviews/new?role=${encodeURIComponent(
+        report?.recommended_role || interview?.target_role || ""
+      )}&difficulty=${encodeURIComponent(report?.recommended_difficulty || "Intermediate")}`;
 
   const skillEntries = [
     { label: "Domain knowledge", value: skills.domainKnowledge ?? 78 },
@@ -100,13 +109,8 @@ function FeedbackContent() {
           <Link href="/dashboard" className="btn-outline h-9 text-xs">
             Dashboard
           </Link>
-          <Link
-            href={`/dashboard/interviews/new?role=${encodeURIComponent(
-              report?.recommended_role || interview?.target_role || ""
-            )}&difficulty=${encodeURIComponent(report?.recommended_difficulty || "Intermediate")}`}
-            className="btn-white h-9 text-xs"
-          >
-            Practice again
+          <Link href={retryHref} className="btn-white h-9 text-xs">
+            {isTopicMode ? "Practice next drill" : "Practice again"}
             <ArrowRight className="h-3.5 w-3.5" />
           </Link>
         </div>
@@ -138,6 +142,38 @@ function FeedbackContent() {
             </div>
           </div>
         </motion.section>
+
+        {/* Subtopic Breakdown (Topic Quick Practice Mode) */}
+        {isTopicMode && subtopics.length > 0 && (
+          <section className="surface-card p-6 space-y-4">
+            <div className="flex items-center justify-between">
+              <h2 className="text-lg font-semibold text-white">
+                {interview?.topic_name} subtopic breakdown
+              </h2>
+              <span className="pill-badge text-xs">Granular drill score</span>
+            </div>
+            <div className="grid gap-3 sm:grid-cols-2">
+              {subtopics.map((st) => (
+                <div
+                  key={st.name}
+                  className="rounded-xl border border-[#1f1e2a] bg-[#0a0b0f] p-4 space-y-2"
+                >
+                  <div className="flex items-center justify-between text-sm">
+                    <span className="font-medium text-white">{st.name}</span>
+                    <span className="font-semibold text-[#9182f8]">{st.score}/100</span>
+                  </div>
+                  <div className="h-1.5 rounded-full bg-[#1f1e2a] overflow-hidden">
+                    <div
+                      className="h-full rounded-full bg-[#7064f2] animate-fill-bar"
+                      style={{ width: `${st.score}%` }}
+                    />
+                  </div>
+                  {st.note && <p className="text-xs text-[#8f94a6]">{st.note}</p>}
+                </div>
+              ))}
+            </div>
+          </section>
+        )}
 
         {/* Skill Breakdown + Communication Analysis */}
         <div className="grid gap-5 md:grid-cols-2">
@@ -261,13 +297,8 @@ function FeedbackContent() {
                 {report?.next_recommendation}
               </p>
             </div>
-            <Link
-              href={`/dashboard/interviews/new?role=${encodeURIComponent(
-                report?.recommended_role || interview?.target_role || ""
-              )}&difficulty=${encodeURIComponent(report?.recommended_difficulty || "Intermediate")}`}
-              className="btn-white mt-6 w-full"
-            >
-              Practice weak areas again
+            <Link href={retryHref} className="btn-white mt-6 w-full">
+              {isTopicMode ? "Start next topic drill" : "Practice weak areas again"}
               <ArrowRight className="h-4 w-4" />
             </Link>
           </section>

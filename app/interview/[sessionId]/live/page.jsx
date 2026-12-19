@@ -595,7 +595,9 @@ function LiveInterviewContent() {
         <BrandLogo />
         <span className="pill-badge">
           <span className="h-2 w-2 rounded-full bg-[#7064f2] animate-live-pulse" />
-          Live · {interview?.target_role || "Interview"}
+          {interview?.mode === "topic"
+            ? `Live · ${interview.topic_name} · ${interview.duration_minutes} min`
+            : `Live · ${interview?.target_role || "Interview"}`}
         </span>
         <span className="font-mono text-lg text-white">{formatTime(elapsed)}</span>
       </header>

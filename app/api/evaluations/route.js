@@ -30,6 +30,7 @@ export async function POST(req) {
   const evaluationResult = await evaluateInterviewTranscript({
     interview: data.interview,
     messages: data.messages,
+    session: data.session,
   });
 
   const saved = await saveEvaluationAndReport(sessionId, userId, evaluationResult);

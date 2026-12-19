@@ -7,6 +7,7 @@ import { UserButton, useUser } from "@clerk/nextjs";
 import {
   LayoutDashboard,
   Mic,
+  Zap,
   History,
   BarChart3,
   Settings,
@@ -16,6 +17,7 @@ import BrandLogo from "@/components/BrandLogo";
 
 const NAV_ITEMS = [
   { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
+  { href: "/dashboard/quick-practice", label: "Quick practice", icon: Zap },
   { href: "/dashboard/interviews", label: "My interviews", icon: Mic },
   { href: "/dashboard/history", label: "History", icon: History },
   { href: "/dashboard/performance", label: "Performance", icon: BarChart3 },

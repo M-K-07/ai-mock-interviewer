@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useUser } from "@clerk/nextjs";
 import { motion } from "framer-motion";
-import { Plus, Calendar, ArrowUpRight, Sparkles } from "lucide-react";
+import { Plus, Calendar, ArrowUpRight, Sparkles, Zap } from "lucide-react";
 import DashboardShell from "@/components/DashboardShell";
 
 export default function DashboardPage() {
@@ -67,10 +67,16 @@ export default function DashboardPage() {
               Good evening, {firstName}
             </h1>
           </div>
-          <Link href="/dashboard/interviews/new" className="btn-white h-11 px-5">
-            <Plus className="h-4 w-4" />
-            Start new interview
-          </Link>
+          <div className="flex flex-wrap items-center gap-2.5">
+            <Link href="/dashboard/quick-practice" className="btn-outline h-11 px-4">
+              <Zap className="h-4 w-4 text-[#9182f8]" />
+              Quick practice
+            </Link>
+            <Link href="/dashboard/interviews/new" className="btn-white h-11 px-5">
+              <Plus className="h-4 w-4" />
+              Start new interview
+            </Link>
+          </div>
         </motion.div>
 
         {/* 4 Stat Cards */}

@@ -26,13 +26,27 @@ export async function POST(req) {
   });
 
   const body = await req.json();
-  if (!body.target_role) {
-    return NextResponse.json({ error: "Target role is required" }, { status: 400 });
+  const isTopicMode = body.mode === "topic";
+  const targetRole = body.target_role || (isTopicMode ? `${body.topic_name} Drill` : "");
+  if (!targetRole) {
+    return NextResponse.json({ error: "Target role or topic is required" }, { status: 400 });
   }
 
-  const topicPlan = await buildTopicPlan(body);
+  let topicPlan;
+  if (isTopicMode) {
+    // Keep topic drills open-ended; the interviewer adapts the next question
+    // to the candidate's profile and answers instead of following a preset list.
+    topicPlan = [body.topic_name];
+  } else {
+    topicPlan = await buildTopicPlan(body);
+  }
+
   const { interview, session } = await createInterviewWithSession(userId, {
     ...body,
+    target_role: targetRole,
+    industry: body.industry || "Technology",
+    interview_type: body.interview_type || "Technical",
+    experience_level: body.experience_level || "Mid",
     topic_plan: topicPlan,
   });
 

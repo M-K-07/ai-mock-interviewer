@@ -48,8 +48,21 @@ CREATE TABLE IF NOT EXISTS interviews (
   company_name TEXT,
   company_website TEXT,
   job_description TEXT,
+  mode TEXT NOT NULL DEFAULT 'role',
+  topic_name TEXT,
+  project_setting TEXT DEFAULT 'When relevant',
+  selected_projects JSONB NOT NULL DEFAULT '[]'::jsonb,
   scheduled_at TIMESTAMPTZ,
   status TEXT NOT NULL DEFAULT 'pending',
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE TABLE IF NOT EXISTS custom_topics (
+  id TEXT PRIMARY KEY,
+  user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  name TEXT NOT NULL,
+  category TEXT NOT NULL DEFAULT 'Custom',
+  subtopics JSONB NOT NULL DEFAULT '[]'::jsonb,
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
@@ -97,6 +110,7 @@ CREATE TABLE IF NOT EXISTS interview_reports (
   overall_score INTEGER NOT NULL,
   summary TEXT NOT NULL,
   skill_scores JSONB NOT NULL DEFAULT '{}'::jsonb,
+  subtopic_scores JSONB NOT NULL DEFAULT '[]'::jsonb,
   communication_analysis JSONB NOT NULL DEFAULT '{}'::jsonb,
   improvement_roadmap JSONB NOT NULL DEFAULT '[]'::jsonb,
   next_recommendation TEXT NOT NULL,
